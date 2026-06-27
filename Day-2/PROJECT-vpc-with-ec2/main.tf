@@ -51,11 +51,11 @@ resource "aws_security_group" "webSg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
   ingress {
-    description = "SSH"
+    description = "SSH - restrict to known IPs in production"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.allowed_ssh_cidr]
   }
 
   egress {
@@ -81,6 +81,11 @@ resource "aws_instance" "webserver1" {
   vpc_security_group_ids = [aws_security_group.webSg.id]
   subnet_id              = aws_subnet.sub1.id
   user_data              = base64encode(file("userdata.sh"))
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"  # Enforce IMDSv2 to prevent SSRF-based credential theft
+  }
 }
 
 resource "aws_instance" "webserver2" {
@@ -89,6 +94,11 @@ resource "aws_instance" "webserver2" {
   vpc_security_group_ids = [aws_security_group.webSg.id]
   subnet_id              = aws_subnet.sub2.id
   user_data              = base64encode(file("userdata1.sh"))
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"  # Enforce IMDSv2 to prevent SSRF-based credential theft
+  }
 }
 
 #create alb

@@ -7,6 +7,11 @@ variable "cidr" {
   default = "10.0.0.0/16"
 }
 
+variable "allowed_ssh_cidr" {
+  description = "CIDR block allowed to SSH into instances. Avoid 0.0.0.0/0 in production."
+  default     = "0.0.0.0/0"  # CHANGE THIS to your IP range (e.g., "203.0.113.0/24")
+}
+
 resource "aws_key_pair" "example" {
   key_name   = "terraform-demo-abhi"  # Replace with your desired key name
   public_key = file("~/.ssh/id_rsa.pub")  # Replace with the path to your public key file
@@ -53,11 +58,11 @@ resource "aws_security_group" "webSg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
   ingress {
-    description = "SSH"
+    description = "SSH - restrict to known IPs in production"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.allowed_ssh_cidr]
   }
 
   egress {
@@ -78,6 +83,11 @@ resource "aws_instance" "server" {
   key_name      = aws_key_pair.example.key_name
   vpc_security_group_ids = [aws_security_group.webSg.id]
   subnet_id              = aws_subnet.sub1.id
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"  # Enforce IMDSv2 to prevent SSRF-based credential theft
+  }
 
   connection {
     type        = "ssh"
