@@ -27,6 +27,8 @@ resource "aws_instance" "my_instance" {
 
   tags = {
     Name = "test"
-    Secret = data.vault_kv_secret_v2.example.data["foo"]
+    # WARNING: Never put secrets in tags — tags are visible in plaintext
+    # via the AWS console, CLI, and API. Use user_data or SSM Parameter
+    # Store to pass secrets to instances securely.
   }
 }
