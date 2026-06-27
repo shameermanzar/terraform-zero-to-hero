@@ -81,6 +81,13 @@ resource "aws_instance" "webserver1" {
   vpc_security_group_ids = [aws_security_group.webSg.id]
   subnet_id              = aws_subnet.sub1.id
   user_data              = base64encode(file("userdata.sh"))
+
+  lifecycle {
+    postcondition {
+      condition     = self.public_ip != ""
+      error_message = "webserver1 did not receive a public IP address."
+    }
+  }
 }
 
 resource "aws_instance" "webserver2" {
@@ -89,6 +96,13 @@ resource "aws_instance" "webserver2" {
   vpc_security_group_ids = [aws_security_group.webSg.id]
   subnet_id              = aws_subnet.sub2.id
   user_data              = base64encode(file("userdata1.sh"))
+
+  lifecycle {
+    postcondition {
+      condition     = self.public_ip != ""
+      error_message = "webserver2 did not receive a public IP address."
+    }
+  }
 }
 
 #create alb
@@ -112,8 +126,13 @@ resource "aws_lb_target_group" "tg" {
   vpc_id   = aws_vpc.myvpc.id
 
   health_check {
-    path = "/"
-    port = "traffic-port"
+    path                = "/"
+    port                = "traffic-port"
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+    timeout             = 5
+    interval            = 10
+    matcher             = "200"
   }
 }
 

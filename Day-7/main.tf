@@ -26,7 +26,14 @@ resource "aws_instance" "my_instance" {
   instance_type = "t2.micro"
 
   tags = {
-    Name = "test"
+    Name   = "test"
     Secret = data.vault_kv_secret_v2.example.data["foo"]
+  }
+
+  lifecycle {
+    precondition {
+      condition     = data.vault_kv_secret_v2.example.data["foo"] != null
+      error_message = "The Vault secret 'test-secret' must contain a 'foo' key."
+    }
   }
 }
