@@ -3,17 +3,28 @@ provider "aws" {
 }
 
 variable "ami" {
-  description = "value"
+  description = "AMI ID for the EC2 instance"
+  type        = string
+
+  validation {
+    condition     = length(var.ami) > 4 && substr(var.ami, 0, 4) == "ami-"
+    error_message = "The ami variable must be a valid AMI ID starting with 'ami-'."
+  }
 }
 
 variable "instance_type" {
-  description = "value"
-  type = map(string)
+  description = "Map of workspace names to EC2 instance types"
+  type        = map(string)
 
   default = {
-    "dev" = "t2.micro"
+    "dev"   = "t2.micro"
     "stage" = "t2.medium"
-    "prod" = "t2.xlarge"
+    "prod"  = "t2.xlarge"
+  }
+
+  validation {
+    condition     = length(var.instance_type) > 0
+    error_message = "The instance_type map must contain at least one entry."
   }
 }
 

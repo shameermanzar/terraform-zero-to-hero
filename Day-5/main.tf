@@ -4,7 +4,14 @@ provider "aws" {
 }
 
 variable "cidr" {
-  default = "10.0.0.0/16"
+  description = "VPC CIDR block"
+  type        = string
+  default     = "10.0.0.0/16"
+
+  validation {
+    condition     = can(cidrhost(var.cidr, 0))
+    error_message = "The cidr variable must be a valid CIDR block (e.g. 10.0.0.0/16)."
+  }
 }
 
 resource "aws_key_pair" "example" {
@@ -95,12 +102,22 @@ resource "aws_instance" "server" {
   provisioner "remote-exec" {
     inline = [
       "echo 'Hello from the remote instance'",
-      "sudo apt update -y",  # Update package lists (for ubuntu)
-      "sudo apt-get install -y python3-pip",  # Example package installation
+      "sudo apt update -y || { echo 'ERROR: apt update failed'; exit 1; }",
+      "sudo apt-get install -y python3-pip || { echo 'ERROR: python3-pip install failed'; exit 1; }",
       "cd /home/ubuntu",
-      "sudo pip3 install flask",
-      "sudo python3 app.py &",
+      "sudo pip3 install flask || { echo 'ERROR: flask install failed'; exit 1; }",
+      "sudo nohup python3 app.py > /var/log/app.log 2>&1 &",
+      "sleep 2 && curl -sf http://localhost:80/ > /dev/null || { echo 'ERROR: app failed to start, check /var/log/app.log'; exit 1; }",
     ]
+
+    on_failure = fail
+  }
+
+  lifecycle {
+    postcondition {
+      condition     = self.public_ip != ""
+      error_message = "The server instance did not receive a public IP address."
+    }
   }
 }
 
